@@ -1073,15 +1073,6 @@ void ENODE::repexpr()
 	case en_or:     case en_xor:
 	case en_land:   case en_lor:
 	case en_land_safe:   case en_lor_safe:
-	case en_eq:     case en_ne:
-	case en_lt:     case en_le:
-	case en_gt:     case en_ge:
-	case en_ult:	case en_ule:
-	case en_ugt:	case en_uge:
-
-	case en_feq:    case en_fne:
-	case en_flt:    case en_fle:
-	case en_fgt:    case en_fge:
 	case en_fdmul:  case en_fddiv:
 	case en_fdadd:  case en_fdsub:
 	case en_fadd: case en_fsub:
@@ -1112,6 +1103,20 @@ void ENODE::repexpr()
 		p[1]->repexpr();
 		vmask->repexpr();
 		break;
+	case en_eq:     case en_ne:
+	case en_lt:     case en_le:
+	case en_gt:     case en_ge:
+	case en_ult:	case en_ule:
+	case en_ugt:	case en_uge:
+
+	case en_feq:    case en_fne:
+	case en_flt:    case en_fle:
+	case en_fgt:    case en_fge:
+		p[0]->repexpr();
+		p[1]->repexpr();
+		vmask->repexpr();
+		break;
+
 	case en_fcall:
 		p[0]->repexpr();
 		p[1]->repexpr();
@@ -1122,11 +1127,13 @@ void ENODE::repexpr()
 		p[1]->repexpr();
 		vmask->repexpr();
 		break;
+	
 	case en_cond:
 		p[0]->repexpr();
 		p[1]->repexpr();
 		vmask->repexpr();
 		break;
+	
 	case en_list:
 		for (ep = p[2]; ep; ep = ep->p[2]) {
 			ep->p[0]->repexpr();

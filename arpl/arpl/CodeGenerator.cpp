@@ -2126,16 +2126,22 @@ Operand* CodeGenerator::GenerateImmToMemAssign(Operand* ap1, Operand* ap2, int64
 		return (ap1);
 	}
 	if (ap2->offset->nodetype != en_labcon) {
-		GenerateStore(MakeImmediate(ap2->offset->i), ap1, ssize);
+		ap3 = GetTempRegister();
+		GenerateLoadConst(ap2, ap3);
+		GenerateStore(ap3, ap1, ssize);
+		ReleaseTempReg(ap3);
+//		GenerateStore(MakeImmediate(ap2->offset->i), ap1, ssize);
 	}
 	else {
 		//if (ap2->offset->nodetype == en_icon && ap2->offset->i >= -32 && ap2->offset->i < 32) {
 		//	GenerateStore(ap2, ap1, ssize);
 		//}
 		//else
+		/*
 		if (ap2->offset->nodetype == en_icon)
 			GenerateStore(MakeImmediate(ap2->offset->i), ap1, ssize);
 		else
+		*/
 		{
 			ap3 = GetTempRegister();
 			GenerateLoadConst(ap2, ap3);

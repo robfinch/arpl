@@ -787,6 +787,8 @@ void Operand::store(txtoStream& ofs)
 			ofs.printf("+");
 			offset2->PutConstant(ofs, lowhigh, rshift);
 		}
+		if (display_opt == 8 || display_opt==32 || display_opt==64)
+			ofs.printf("@%d", display_opt);
 		break;
 	case am_direct2:
 		offset->PutConstant(ofs, lowhigh, rshift);

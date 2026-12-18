@@ -106,6 +106,7 @@ static Instruction Qupls5InsnTbl[] =
 { "cmp",op_cmp,1,1,false,am_reg,am_reg | am_imm,am_reg | am_imm,0 },
 { "cmpu",op_cmpu,1,1,false,am_reg,am_reg,am_reg | am_imm,0 },
 { "com", op_com,2,1,false,am_reg,am_reg,0,0 },
+{ "cpfx", op_cpfx, 1, 0, false, am_imm, 0, 0, 0 },
 { "cr2cr", op_cr2cr,1,0,false,amCrReg,amCrReg,0,0},
 { "crand",op_crand,1,0,false,amCrReg,amCrReg,amCrReg,0 },
 { "crdep", op_crdep,1,0,false,amCrReg,am_reg,0,0},
@@ -258,6 +259,7 @@ static Instruction Qupls5InsnTbl[] =
 { "mulu", op_mulu, 10, 1, false, am_reg, am_reg, am_reg | am_imm, 0 },
 { "mv", op_mv,1,1,false,am_reg,am_reg,0,0 },
 { "nand",op_nand,1,1,false,am_reg | amCrReg,am_reg | amCrReg,am_reg | amCrReg,0 },
+{ "ndx", op_ndx, 1, 0, false, am_reg, am_reg, 0, 0 },
 { "ne",op_ne,1,1,false,am_reg,am_reg,am_reg | am_imm,0 },
 { "neg",op_neg, 1, 1, false,am_reg,am_reg,0,0 },
 { "nop", op_nop,0,0,false },
@@ -536,7 +538,7 @@ char* Qupls5CPU::RegMoniker(int32_t regno)
 
 void Qupls5CodeGenerator::banner()
 {
-	printf("Qupls5 Code Generator v0.04\n");
+	printf("Qupls5 Code Generator v0.07\n");
 };
 
 
@@ -1215,7 +1217,7 @@ void Qupls5CodeGenerator::GenerateBeq(Operand* ap1, Operand* ap2, int64_t label)
 			if (Int128::IsEQ(&ap2->offset->i128, Int128::Zero()))
 				GenerateDiadic(op_beqz, 0, ap1, MakeCodeLabel(label));
 			else {
-				if (cpu.supports_postfix_immediates)
+				if (ap2->offset->i128.low >= -16LL && ap2->offset->i128.low <= 15LL)
 					GenerateTriadic(op_beq, 0, ap1, ap2, MakeCodeLabel(label));
 				else {
 					Operand* ap3 = GetTempRegister();
@@ -1249,7 +1251,7 @@ void Qupls5CodeGenerator::GenerateBne(Operand* ap1, Operand* ap2, int64_t label)
 			if (Int128::IsEQ(&ap2->offset->i128, Int128::Zero()))
 				GenerateDiadic(op_bnez, 0, ap1, MakeCodeLabel(label));
 			else {
-				if (cpu.supports_postfix_immediates)
+				if (ap2->offset->i128.low >= -16LL && ap2->offset->i128.low <= 15LL)
 					GenerateTriadic(op_bne, 0, ap1, ap2, MakeCodeLabel(label));
 				else {
 					Operand* ap3 = GetTempRegister();
@@ -1284,12 +1286,12 @@ void Qupls5CodeGenerator::GenerateBlt(Operand* ap1, Operand* ap2, int64_t label)
 				GenerateDiadic(op_bltz, 0, ap1, MakeCodeLabel(label));
 			}
 			else {
-				if (cpu.supports_postfix_immediates)
+				if (ap2->offset->i128.low >= -16LL && ap2->offset->i128.low <= 15LL)
 					GenerateTriadic(op_blt, 0, ap1, ap2, MakeCodeLabel(label));
 				else {
 					Operand* ap3 = GetTempRegister();
 					GenerateLoadConst(ap2, ap3);
-					GenerateTriadic(op_blt, 0, ap1, ap2, MakeCodeLabel(label));
+					GenerateTriadic(op_blt, 0, ap1, ap3, MakeCodeLabel(label));
 					ReleaseTempRegister(ap3);
 				}
 			}
@@ -1312,7 +1314,7 @@ void Qupls5CodeGenerator::GenerateBge(Operand* ap1, Operand* ap2, int64_t label)
 			if (ap2->offset->i==0)
 				GenerateDiadic(op_bgez, 0, ap1, MakeCodeLabel(label));
 			else {
-				if (cpu.supports_postfix_immediates)
+				if (ap2->offset->i128.low >= -16LL && ap2->offset->i128.low <= 15LL)
 					GenerateTriadic(op_bge, 0, ap1, ap2, MakeCodeLabel(label));
 				else {
 					Operand* ap3 = GetTempRegister();
@@ -1346,7 +1348,7 @@ void Qupls5CodeGenerator::GenerateBle(Operand* ap1, Operand* ap2, int64_t label)
 			if (ap2->offset->i==0)
 				GenerateDiadic(op_blez, 0, ap1, MakeCodeLabel(label));
 			else {
-				if (cpu.supports_postfix_immediates)
+				if (ap2->offset->i128.low >= -16LL && ap2->offset->i128.low <= 15LL)
 					GenerateTriadic(op_ble, 0, ap1, ap2, MakeCodeLabel(label));
 				else {
 					Operand* ap3 = GetTempRegister();
@@ -1380,7 +1382,7 @@ void Qupls5CodeGenerator::GenerateBgt(Operand* ap1, Operand* ap2, int64_t label)
 			if (ap2->offset->i==0)
 				GenerateDiadic(op_bgtz, 0, ap1, MakeCodeLabel(label));
 			else {
-				if (cpu.supports_postfix_immediates)
+				if (ap2->offset->i128.low >= -16LL && ap2->offset->i128.low <= 15LL)
 					GenerateTriadic(op_bgt, 0, ap1, ap2, MakeCodeLabel(label));
 				else {
 					Operand* ap3 = GetTempRegister();
@@ -1411,7 +1413,7 @@ void Qupls5CodeGenerator::GenerateBltu(Operand* ap1, Operand* ap2, int64_t label
 				GenerateMonadic(op_branch, 0, MakeCodeLabel(label));
 		}
 		else {
-			if (cpu.supports_postfix_immediates)
+			if (ap2->offset->i128.low >= -16LL && ap2->offset->i128.low <= 15LL)
 				GenerateTriadic(op_bltu, 0, ap1, ap2, MakeCodeLabel(label));
 			else {
 				Operand* ap3 = GetTempRegister();
@@ -1441,7 +1443,7 @@ void Qupls5CodeGenerator::GenerateBgeu(Operand* ap1, Operand* ap2, int64_t label
 				GenerateMonadic(op_branch, 0, MakeCodeLabel(label));
 		}
 		else {
-			if (cpu.supports_postfix_immediates)
+			if (ap2->offset->i128.low >= -16LL && ap2->offset->i128.low <= 15LL)
 				GenerateTriadic(op_bgeu, 0, ap1, ap2, MakeCodeLabel(label));
 			else {
 				Operand* ap3 = GetTempRegister();
@@ -1471,7 +1473,7 @@ void Qupls5CodeGenerator::GenerateBleu(Operand* ap1, Operand* ap2, int64_t label
 				GenerateMonadic(op_branch, 0, MakeCodeLabel(label));
 		}
 		else {
-			if (cpu.supports_postfix_immediates)
+			if (ap2->offset->i128.low >= -16LL && ap2->offset->i128.low <= 15LL)
 				GenerateTriadic(op_bleu, 0, ap1, ap2, MakeCodeLabel(label));
 			else {
 				Operand* ap3 = GetTempRegister();
@@ -1501,7 +1503,7 @@ void Qupls5CodeGenerator::GenerateBgtu(Operand* ap1, Operand* ap2, int64_t label
 				GenerateMonadic(op_branch, 0, MakeCodeLabel(label));
 		}
 		else {
-			if (cpu.supports_postfix_immediates)
+			if (ap2->offset->i128.low >= -16LL && ap2->offset->i128.low <= 15LL)
 				GenerateTriadic(op_bgtu, 0, ap1, ap2, MakeCodeLabel(label));
 			else {
 				Operand* ap3 = GetTempRegister();
@@ -2640,7 +2642,7 @@ void Qupls5CodeGenerator::GenerateInterruptLoad(Function* func)
 
 void Qupls5CodeGenerator::GenerateLoadConst(Operand* ap1, Operand* ap2)
 {
-	Operand* ap3;
+	Operand* ap3,* ap4;
 
 	ap1->isConst = true;
 	if (ap1->isPtr) {
@@ -2655,7 +2657,7 @@ void Qupls5CodeGenerator::GenerateLoadConst(Operand* ap1, Operand* ap2)
 		//}
 	}
 	else {
-		OCODE* ip;
+		OCODE* ip = nullptr;
 		if (ap1->offset == nullptr)
 			;
 		//		if (ap1->offset->esize <= 8)
@@ -2667,7 +2669,16 @@ void Qupls5CodeGenerator::GenerateLoadConst(Operand* ap1, Operand* ap2)
 				ip = GenerateLoadFloatConst(ap1, ap2);
 			else {
 				if (ap1->offset) {
-					ip = GenerateDiadic(op_loadi, 0, ap2, MakeImmediate(ap1->offset->i128.low));
+					int64_t val = ap1->offset->i128.low;
+					int opt;
+
+					if (ap1->offset->i128.IsNBit(13))
+						opt = 0;
+					else if (ap1->offset->i128.IsNBit(32))
+						opt = 32;
+					else
+						opt = 64;
+					ip = GenerateDiadic(op_loadi, 0, ap2, MakeImmediate(val, opt));
 					// ToDo handle constant >64 bits
 					/*
 					ip = GenerateDiadic(cpu.ldi_op, 0, ap2, MakeImmediate(ap1->offset->i128.low & 0xffffLL));
@@ -2687,10 +2698,12 @@ void Qupls5CodeGenerator::GenerateLoadConst(Operand* ap1, Operand* ap2)
 				}
 			}
 		}
-		if (ip->oper2) {
-			ip->oper2->isConst = true;
-			if (ip->oper2->offset)
-				ip->oper2->offset->constflag = true;
+		if (ip != nullptr) {
+			if (ip->oper2) {
+				ip->oper2->isConst = true;
+				if (ip->oper2->offset)
+					ip->oper2->offset->constflag = true;
+			}
 		}
 		regs[ap2->preg].isConst = false;// true;
 		if (ap2->tp) {
@@ -2806,11 +2819,52 @@ void Qupls5CodeGenerator::GenerateReturnAndDeallocate(int64_t amt)
 
 void Qupls5CodeGenerator::GenerateLoadAddress(Operand* ap3, Operand* ap1)
 {
-	Operand* ap2, * ap4;
+	Operand* ap2, * ap4, * ap5;
 
 //	if (address_bits > 24)
 //		ap1->lowhigh = 1;
-	GenerateDiadic(op_lda, 0, ap3, ap1);
+	switch (ap1->mode) {
+	case am_ind:
+		GenerateDiadic(op_lda, 0, ap3, ap1);
+		break;
+	case am_indx2:
+		GenerateDiadic(op_ndx, 0, makereg(ap1->sreg), makereg(regZero));
+		GenerateDiadic(op_lda, 0, ap3, ap1);
+		break;
+	case am_direct:
+		if (!ap1->offset->i128.IsNBit(35)) {
+			ap5 = GetTempRegister();
+			GenerateLoadConst(ap1,ap5);
+			GenerateTriadic(op_add, 0, ap3, ap5, MakeImmediate(ap1->offset->i128.low));
+			ReleaseTempRegister(ap5);
+		}
+		else {
+			if (!ap1->offset->i128.IsNBit(13))
+				GenerateMonadic(op_cpfx, 0, MakeImmediate(ap1->offset->i128.low));
+			GenerateDiadic(op_lda, 0, ap3, ap1);
+		}
+		break;
+	case am_indx:
+		if (!ap1->offset->i128.IsNBit(35)) {
+			ap5 = GetTempRegister();
+			GenerateLoadConst(ap1, ap5);
+			GenerateTriadic(op_add, 0, ap5, ap5, MakeImmediate(ap1->offset->i128.low));
+			GenerateDiadic(op_ndx, 0, makereg(ap5->preg), makereg(regZero));
+			ReleaseTempRegister(ap5);
+			ap5 = ap1;
+			ap5->mode = am_ind;
+			GenerateDiadic(op_lda, 0, ap3, ap5);
+		}
+		else {
+			if (!ap1->offset->i128.IsNBit(13))
+				GenerateMonadic(op_cpfx, 0, MakeImmediate(ap1->offset->i128.low));
+			GenerateDiadic(op_lda, 0, ap3, ap1);
+		}
+		break;
+	default:
+		GenerateDiadic(op_lda, 0, ap3, ap1);
+		break;
+	}
 }
 
 // Generate load or store operation taking into consideration the number of
@@ -2984,16 +3038,23 @@ void Qupls5CodeGenerator::GenerateStore(Operand* ap1, Operand* ap3, int64_t size
 	//else if (ap1->mode==am_fpreg)
 	//	GenerateTriadic(op_fsto,0,ap1,ap3, mask);
 	else {
+		Operand* ap5 = nullptr;
+		if (ap1->mode == am_imm) {
+			ap5 = GetTempRegister();
+			GenerateLoadConst(ap1, ap5);
+		}
 		switch (size) {
-		case 1: GenerateLoadStore(op_stb, ap1, ap3); break;
-		case 2: GenerateLoadStore(op_stw, ap1, ap3); break;
-		case 4: GenerateLoadStore(op_stt, ap1, ap3); break;
-		case 8:	GenerateLoadStore(op_store, ap1, ap3); break;
-		case 16:	GenerateLoadStore(op_sth, ap1, ap3); break;
-		case 64:  GenerateLoadStore(op_store, ap1, ap3); break;
+		case 1: GenerateLoadStore(op_stb, ap5 != nullptr ? ap5 : ap1, ap3); break;
+		case 2: GenerateLoadStore(op_stw, ap5 != nullptr ? ap5 : ap1, ap3); break;
+		case 4: GenerateLoadStore(op_stt, ap5 != nullptr ? ap5 : ap1, ap3); break;
+		case 8:	GenerateLoadStore(op_store, ap5 != nullptr ? ap5 : ap1, ap3); break;
+		case 16:	GenerateLoadStore(op_sth, ap5 != nullptr ? ap5 : ap1, ap3); break;
+		case 64:  GenerateLoadStore(op_store, ap5 != nullptr ? ap5 : ap1, ap3); break;
 		default:
 			;
 		}
+		if (ap5 != nullptr)
+			ReleaseTempRegister(ap5);
 	}
 }
 

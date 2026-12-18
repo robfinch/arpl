@@ -925,6 +925,10 @@ void OCODE::OptBeq()
 			}
 		}
 	}
+	if (TargetDistance(oper3->offset->i, false) <= 10) {
+		oper3->display_opt = 8;
+		return;
+	}
 }
 
 void OCODE::OptBlt()
@@ -933,7 +937,14 @@ void OCODE::OptBlt()
 		if (TargetDistance(oper2->offset->i, true) < 7) {
 			opcode = op_plt;
 			insn = Instruction::Get(op_plt);
+			return;
 		}
+	}
+	if (oper3->offset == nullptr)
+		return;
+	if (TargetDistance(oper3->offset->i, false) <= 10) {
+		oper3->display_opt = 8;
+		return;
 	}
 }
 
@@ -945,6 +956,10 @@ void OCODE::OptBle()
 			insn = Instruction::Get(op_ple);
 		}
 	}
+	if (TargetDistance(oper3->offset->i, false) <= 10) {
+		oper3->display_opt = 8;
+		return;
+	}
 }
 
 void OCODE::OptBgt()
@@ -954,6 +969,12 @@ void OCODE::OptBgt()
 			opcode = op_pgt;
 			insn = Instruction::Get(op_pgt);
 		}
+	}
+	if (oper3->offset == nullptr)
+		return;
+	if (TargetDistance(oper3->offset->i, false) <= 10) {
+		oper3->display_opt = 8;
+		return;
 	}
 }
 
@@ -965,14 +986,20 @@ void OCODE::OptBge()
 			insn = Instruction::Get(op_pge);
 		}
 	}
+	if (oper3->offset == nullptr)
+		return;
+	if (TargetDistance(oper3->offset->i, false) <= 10) {
+		oper3->display_opt = 8;
+		return;
+	}
 }
 
 void OCODE::OptIncrBranch()
 {
 	OCODE* bck;
 
-//	if (compiler.cputype == qupls4)
-//		return;
+	//	if (compiler.cputype == qupls4)
+	//		return;
 	if (back->opcode == op_loadi && back->oper1->preg != oper1->preg) {
 		bck = back->back;
 		if (bck && bck->opcode == op_add && bck->oper3->offset) {
@@ -981,8 +1008,8 @@ void OCODE::OptIncrBranch()
 					if (bck->oper1->mode == am_reg && bck->oper1->preg == oper1->preg) {
 						if (bck->oper2->mode == am_reg && bck->oper2->preg == oper1->preg) {
 							switch (this->opcode) {
-//							case op_beq:	opcode = op_ibeq; insn = Instruction::Get(op_ibeq); bck->MarkRemove(); break;
-//							case op_bne:	opcode = op_ibne; insn = Instruction::Get(op_ibne); bck->MarkRemove(); break;
+								//							case op_beq:	opcode = op_ibeq; insn = Instruction::Get(op_ibeq); bck->MarkRemove(); break;
+								//							case op_bne:	opcode = op_ibne; insn = Instruction::Get(op_ibne); bck->MarkRemove(); break;
 							case op_ble:	opcode = op_ible; insn = Instruction::Get(op_ible); bck->MarkRemove(); break;
 							case op_blt:	opcode = op_iblt; insn = Instruction::Get(op_iblt); bck->MarkRemove(); break;
 							case op_bleu:	opcode = op_ibleu; insn = Instruction::Get(op_ibleu); bck->MarkRemove(); break;
@@ -1018,7 +1045,7 @@ void OCODE::OptIncrBranch()
 				if (back->oper1->mode == am_reg && back->oper1->preg == oper1->preg) {
 					if (back->oper2->mode == am_reg && back->oper2->preg == oper1->preg) {
 						switch (this->opcode) {
-						//case op_beq:	opcode = op_ibeq; insn = Instruction::Get(op_ibeq); back->MarkRemove(); break;
+							//case op_beq:	opcode = op_ibeq; insn = Instruction::Get(op_ibeq); back->MarkRemove(); break;
 						case op_ble:	opcode = op_ible; insn = Instruction::Get(op_ible); back->MarkRemove(); break;
 						case op_blt:	opcode = op_iblt; insn = Instruction::Get(op_iblt); back->MarkRemove(); break;
 						case op_bleu:	opcode = op_ible; insn = Instruction::Get(op_ibleu); back->MarkRemove(); break;
@@ -1042,6 +1069,13 @@ void OCODE::OptIncrBranch()
 				}
 			}
 		}
+	}if (oper3) {
+		if (oper3->offset) {
+			if (TargetDistance(oper3->offset->i, false) <= 10) {
+				oper3->display_opt = 8;
+				return;
+			}
+		}
 	}
 }
 
@@ -1061,6 +1095,7 @@ int OCODE::TargetDistance(int64_t i, bool pred)
 		}
 		count++;
 	}
+	count = 1;
 	for (ip = this->fwd; ip; ip = ip->fwd) {
 		if (ip->opcode == op_label) {
 			if ((int64_t)ip->oper1 == i)
